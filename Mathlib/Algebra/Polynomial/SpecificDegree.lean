@@ -5,7 +5,9 @@ Authors: Anne Baanen, Alex J. Best
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.FieldDivision
+public import Mathlib.Algebra.QuadraticDiscriminant
 
 set_option doc.verso true
 set_option doc.verso.suggestions false
@@ -54,6 +56,25 @@ theorem irreducible_iff_roots_eq_zero_of_degree_le_three
   · exact inv_ne_zero (leadingCoeff_ne_zero.mpr hp0)
   · rwa [natDegree_mul_leadingCoeff_inv _ hp0]
   · rwa [natDegree_mul_leadingCoeff_inv _ hp0]
+
+/-- Over a field of characteristic different from two, a quadratic polynomial
+with nonzero leading coefficient is irreducible iff its discriminant is a nonsquare. -/
+theorem irreducible_quadratic_iff_not_isSquare_discrim
+    [NeZero (2 : K)] {a b c : K} (ha : a ≠ 0) :
+    Irreducible (C a * X ^ 2 + C b * X + C c) ↔ ¬ IsSquare (discrim a b c) := by
+  have hd := natDegree_quadratic (b := b) (c := c) ha
+  have hp : C a * X ^ 2 + C b * X + C c ≠ 0 := by
+    intro h
+    simp [h] at hd
+  rw [irreducible_iff_roots_eq_zero_of_degree_le_three (by omega) (by omega),
+    roots_eq_zero_iff_not_isRoot hp]
+  simp only [IsRoot, eval_add, eval_mul, eval_C, eval_X, pow_two]
+  constructor
+  · intro h hs
+    obtain ⟨x, hx⟩ := exists_quadratic_eq_zero ha hs
+    exact h x hx
+  · intro h x hx
+    exact h ⟨2 * a * x + b, by simpa only [pow_two] using discrim_eq_sq_of_quadratic_eq_zero hx⟩
 
 lemma irreducible_of_degree_le_three_of_not_isRoot
     (hdeg : p.natDegree ∈ Finset.Icc 1 3) (hnot : ∀ x, ¬ IsRoot p x) :
